@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>จิ๊กซอว์สไลด์ 4×4</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700;800&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --panel: #1a1a26;
+    --border: #2a2a40;
+    --accent: #e8c547;
+    --accent2: #ff6b6b;
+    --accent3: #6bcbff;
+    --text: #f0eee8;
+    --muted: #888899;
+    --tile-gap: 4px;
+    --tile-size: 100px;
+    --grid-size: calc(var(--tile-size) * 4 + var(--tile-gap) * 5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 24px 16px;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .logo-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    transform: rotate(-8deg);
+  }
+
+  .logo-icon span {
+    background: var(--accent);
+    border-radius: 2px;
+    display: block;
+  }
+
+  .logo-icon span:nth-child(9) { background: transparent; }
+
+  h1 {
+    font-family: 'Sarabun', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--accent);
+    text-shadow: 0 0 40px rgba(232,197,71,0.3);
+  }
+
+  .subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .main-layout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 760px;
+  }
+
+  /* ---- PUZZLE BOARD ---- */
+  .board-wrapper {
+    position: relative;
+  }
+
+  .board-frame {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: var(--tile-gap);
+    box-shadow:
+      0 0 0 1px rgba(232,197,71,0.08),
+      0 24px 48px rgba(0,0,0,0.6),
+      inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  #puzzle-grid {
+    display: grid;
+    grid-template-columns: repeat(4, var(--tile-size));
+    grid-template-rows: repeat(4, var(--tile-size));
+    gap: var(--tile-gap);
+    width: var(--grid-size);
+    height: var(--grid-size);
+    position: relative;
+  }
+
+  .tile {
+    width: var(--tile-size);
+    height: var(--tile-size);
+    border-radius: 8px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.12s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.15s;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    user-select: none;
+  }
+
+  .tile:not(.empty):hover {
+    transform: scale(1.03);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5), 0 0 0 2px var(--accent);
+    z-index: 10;
+  }
+
+  .tile.moving {
+    transition: transform 0.18s cubic-bezier(0.22,1,0.36,1);
+    z-index: 20;
+  }
+
+  .tile.empty {
+    background: rgba(255,255,255,0.02);
+    border: 1px dashed rgba(255,255,255,0.08);
+    cursor: default;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+  }
+
+  .tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* Number label on tiles */
+  .tile-num {
+    position: absolute;
+    bottom: 4px;
+    right: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: rgba(255,255,255,0.5);
+    background: rgba(0,0,0,0.4);
+    padding: 1px 4px;
+    border-radius: 4px;
+    line-height: 1.4;
+    pointer-events: none;
+  }
+
+  /* Default color tiles (no image) */
+  .tile.color-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.85);
+    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+
+  /* Solved overlay */
+  .solved-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(10,10,15,0.85);
+    border-radius: 14px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    backdrop-filter: blur(6px);
+    z-index: 100;
+  }
+
+  .solved-overlay.show {
+    display: flex;
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .solved-trophy {
+    font-size: 3rem;
+    animation: bounce 0.6s ease infinite alternate;
+  }
+
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to { transform: translateY(-8px); }
+  }
+
+  .solved-title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(232,197,71,0.5);
+  }
+
+  .solved-moves {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  /* ---- SIDE PANEL ---- */
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 200px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+
+  .card-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Stats */
+  .stats-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .stat-box {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 20px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: var(--surface);
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(232,197,71,0.05);
+  }
+
+  .upload-zone input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon { font-size: 1.8rem; margin-bottom: 6px; }
+
+  .upload-text {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .upload-text strong { color: var(--accent); }
+
+  /* Preview thumbnail */
+  #preview-thumb {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: none;
+    margin-top: 10px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0a0a0f;
+    box-shadow: 0 4px 16px rgba(232,197,71,0.25);
+  }
+
+  .btn-primary:hover {
+    background: #f5d660;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(232,197,71,0.35);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--accent3);
+    color: var(--accent3);
+    background: rgba(107,203,255,0.06);
+  }
+
+  /* Preview modal */
+  .preview-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+
+  .preview-modal.show { display: flex; }
+
+  .preview-modal img {
+    max-width: 90vw;
+    max-height: 90vh;
+    border-radius: 12px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.8);
+    border: 1px solid var(--border);
+  }
+
+  .preview-modal-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: background 0.15s;
+  }
+
+  .preview-modal-close:hover { background: var(--accent2); color: #fff; }
+
+  /* Difficulty select */
+  .diff-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .diff-btn {
+    flex: 1;
+    padding: 7px 6px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .diff-btn.active {
+    background: rgba(232,197,71,0.12);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .diff-btn:hover:not(.active) {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+
+  /* Timer */
+  .timer-display {
+    font-family: 'Space Mono', monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent3);
+    text-align: center;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 20px rgba(107,203,255,0.3);
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    :root { --tile-size: 78px; --tile-gap: 3px; }
+    h1 { font-size: 1.7rem; }
+    .main-layout { gap: 16px; }
+    .side-panel { min-width: 160px; width: 100%; flex-direction: row; flex-wrap: wrap; }
+    .side-panel .card { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-line">
+    <div class="logo-icon">
+      <span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+    </div>
+    <h1>จิ๊กซอว์สไลด์</h1>
+  </div>
+  <p class="subtitle">4 × 4 Sliding Puzzle Game</p>
+</header>
+
+<div class="main-layout">
+
+  <!-- PUZZLE BOARD -->
+  <div class="board-wrapper">
+    <div class="board-frame">
+      <div id="puzzle-grid"></div>
+      <div class="solved-overlay" id="solved-overlay">
+        <div class="solved-trophy">🏆</div>
+        <div class="solved-title">สำเร็จแล้ว!</div>
+        <div class="solved-moves" id="solved-info">— moves · — seconds</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDE PANEL -->
+  <div class="side-panel">
+
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-label">สถิติ</div>
+      <div class="stats-row" style="margin-bottom:12px">
+        <div class="stat-box">
+          <div class="stat-value" id="move-count">0</div>
+          <div class="stat-label">ครั้ง</div>
+        </div>
+        <div class="stat-box">
+          <div class="timer-display" id="timer-display" style="font-size:1.3rem;">00:00</div>
+          <div class="stat-label">เวลา</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shuffle difficulty -->
+    <div class="card">
+      <div class="card-label">ระดับ Shuffle</div>
+      <div class="diff-row">
+        <div class="diff-btn active" data-shuffles="30">ง่าย</div>
+        <div class="diff-btn" data-shuffles="80">กลาง</div>
+        <div class="diff-btn" data-shuffles="150">ยาก</div>
+      </div>
+    </div>
+
+    <!-- Image upload -->
+    <div class="card">
+      <div class="card-label">อัปโหลดรูป</div>
+      <div class="upload-zone" id="upload-zone">
+        <input type="file" id="img-input" accept="image/*">
+        <div class="upload-icon">🖼️</div>
+        <div class="upload-text">
+          <strong>คลิกหรือลากไฟล์</strong><br>
+          JPG, PNG, GIF, WebP
+        </div>
+        <img id="preview-thumb" alt="preview">
+      </div>
+      <button class="btn btn-secondary" id="view-ref-btn" style="margin-top:10px;display:none">
+        👁 ดูภาพต้นฉบับ
+      </button>
+    </div>
+
+    <!-- Controls -->
+    <div class="card">
+      <div class="card-label">ควบคุม</div>
+      <button class="btn btn-primary" id="new-game-btn">
+        🔀 เริ่มเกมใหม่
+      </button>
+      <button class="btn btn-secondary" id="reset-btn" style="margin-top:8px">
+        ↩ เริ่มซ้ำ
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Reference preview modal -->
+<div class="preview-modal" id="preview-modal">
+  <button class="preview-modal-close" id="modal-close">✕</button>
+  <img id="modal-img" alt="reference">
+</div>
+
+<script>
+// ===== CONFIG =====
+const GRID = 4;
+const TOTAL = GRID * GRID;
+const EMPTY = TOTAL - 1; // index 15 = empty slot
+
+// ===== STATE =====
+let state = {
+  tiles: [],         // current positions: state.tiles[i] = tileValue (0..14, 15=empty)
+  initTiles: [],     // snapshot for reset
+  emptyPos: 15,
+  moves: 0,
+  solved: false,
+  imageUrl: null,
+  shuffleCount: 30,
+  timerInterval: null,
+  seconds: 0,
+  started: false,
+};
+
+// Tile colors for no-image mode
+const TILE_COLORS = [
+  '#e85d47','#e8894d','#e8c547','#a8e847',
+  '#47e87a','#47cce8','#4782e8','#7d47e8',
+  '#c247e8','#e8479f','#e8476b','#7ae847',
+  '#47e8c4','#e8c447','#6be847'
+];
+
+// ===== DOM =====
+const grid = document.getElementById('puzzle-grid');
+const moveCount = document.getElementById('move-count');
+const timerDisplay = document.getElementById('timer-display');
+const solvedOverlay = document.getElementById('solved-overlay');
+const solvedInfo = document.getElementById('solved-info');
+const imgInput = document.getElementById('img-input');
+const previewThumb = document.getElementById('preview-thumb');
+const viewRefBtn = document.getElementById('view-ref-btn');
+const previewModal = document.getElementById('preview-modal');
+const modalImg = document.getElementById('modal-img');
+const modalClose = document.getElementById('modal-close');
+const uploadZone = document.getElementById('upload-zone');
+
+// ===== INIT =====
+function initSolved() {
+  // solved order: 0,1,2,...,14,15(empty)
+  return Array.from({ length: TOTAL }, (_, i) => i);
+}
+
+function startNewGame() {
+  stopTimer();
+  state.solved = false;
+  state.moves = 0;
+  state.seconds = 0;
+  state.started = false;
+  moveCount.textContent = '0';
+  timerDisplay.textContent = '00:00';
+  solvedOverlay.classList.remove('show');
+
+  let tiles = initSolved();
+  tiles = shuffle(tiles, state.shuffleCount);
+  state.tiles = tiles;
+  state.initTiles = [...tiles];
+  state.emptyPos = tiles.indexOf(EMPTY);
+  render();
+}
+
+function resetGame() {
+  stopTimer();
+  state.solved = false;
+  state.moves = 0;
+  state.seconds = 0;
+  state.started = false;
+  moveCount.textContent = '0';
+  timerDisplay.textContent = '00:00';
+  solvedOverlay.classList.remove('show');
+  state.tiles = [...state.initTiles];
+  state.emptyPos = state.tiles.indexOf(EMPTY);
+  render();
+}
+
+// ===== SHUFFLE =====
+function shuffle(tiles, count) {
+  let arr = [...tiles];
+  let emptyIdx = arr.indexOf(EMPTY);
+  let last = -1;
+  for (let i = 0; i < count; i++) {
+    const neighbors = getNeighbors(emptyIdx).filter(n => n !== last);
+    const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+    [arr[emptyIdx], arr[pick]] = [arr[pick], arr[emptyIdx]];
+    last = emptyIdx;
+    emptyIdx = pick;
+  }
+  return arr;
+}
+
+function getNeighbors(pos) {
+  const row = Math.floor(pos / GRID);
+  const col = pos % GRID;
+  const n = [];
+  if (row > 0) n.push(pos - GRID);
+  if (row < GRID - 1) n.push(pos + GRID);
+  if (col > 0) n.push(pos - 1);
+  if (col < GRID - 1) n.push(pos + 1);
+  return n;
+}
+
+// ===== RENDER =====
+function render() {
+  grid.innerHTML = '';
+  for (let i = 0; i < TOTAL; i++) {
+    const val = state.tiles[i];
+    const tile = document.createElement('div');
+    tile.classList.add('tile');
+    tile.dataset.pos = i;
+
+    if (val === EMPTY) {
+      tile.classList.add('empty');
+    } else {
+      if (state.imageUrl) {
+        // Image tile
+        const imgRow = Math.floor(val / GRID);
+        const imgCol = val % GRID;
+        const bgSize = `${GRID * 100}% ${GRID * 100}%`;
+        const bgX = (imgCol / (GRID - 1)) * 100;
+        const bgY = (imgRow / (GRID - 1)) * 100;
+        tile.style.backgroundImage = `url(${state.imageUrl})`;
+        tile.style.backgroundSize = bgSize;
+        tile.style.backgroundPosition = `${bgX}% ${bgY}%`;
+      } else {
+        // Color tile
+        tile.classList.add('color-tile');
+        tile.style.background = TILE_COLORS[val];
+        tile.textContent = val + 1;
+      }
+
+      // Number hint
+      const num = document.createElement('span');
+      num.classList.add('tile-num');
+      num.textContent = val + 1;
+      tile.appendChild(num);
+
+      tile.addEventListener('click', () => tryMove(i));
+    }
+
+    grid.appendChild(tile);
+  }
+}
+
+// ===== MOVE LOGIC =====
+function tryMove(clickedPos) {
+  if (state.solved) return;
+  const emptyPos = state.emptyPos;
+  const neighbors = getNeighbors(emptyPos);
+  if (!neighbors.includes(clickedPos)) return;
+
+  // Start timer on first move
+  if (!state.started) {
+    state.started = true;
+    startTimer();
+  }
+
+  // Swap
+  [state.tiles[emptyPos], state.tiles[clickedPos]] = [state.tiles[clickedPos], state.tiles[emptyPos]];
+  state.emptyPos = clickedPos;
+  state.moves++;
+  moveCount.textContent = state.moves;
+
+  render();
+  if (checkSolved()) handleSolved();
+}
+
+function checkSolved() {
+  for (let i = 0; i < TOTAL; i++) {
+    if (state.tiles[i] !== i) return false;
+  }
+  return true;
+}
+
+function handleSolved() {
+  state.solved = true;
+  stopTimer();
+  solvedInfo.textContent = `${state.moves} ครั้ง · ${formatTime(state.seconds)}`;
+  solvedOverlay.classList.add('show');
+}
+
+// ===== TIMER =====
+function startTimer() {
+  state.timerInterval = setInterval(() => {
+    state.seconds++;
+    timerDisplay.textContent = formatTime(state.seconds);
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(state.timerInterval);
+  state.timerInterval = null;
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60).toString().padStart(2, '0');
+  const sec = (s % 60).toString().padStart(2, '0');
+  return `${m}:${sec}`;
+}
+
+// ===== IMAGE UPLOAD =====
+function loadImage(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    state.imageUrl = e.target.result;
+    previewThumb.src = state.imageUrl;
+    previewThumb.style.display = 'block';
+    modalImg.src = state.imageUrl;
+    viewRefBtn.style.display = 'flex';
+    startNewGame();
+  };
+  reader.readAsDataURL(file);
+}
+
+imgInput.addEventListener('change', (e) => loadImage(e.target.files[0]));
+
+// Drag & drop
+uploadZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadZone.classList.add('drag-over');
+});
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  loadImage(e.dataTransfer.files[0]);
+});
+
+// ===== KEYBOARD ===== 
+document.addEventListener('keydown', (e) => {
+  if (state.solved) return;
+  const empty = state.emptyPos;
+  let target = -1;
+  if (e.key === 'ArrowUp')    target = empty + GRID;  // move tile below up
+  if (e.key === 'ArrowDown')  target = empty - GRID;
+  if (e.key === 'ArrowLeft')  target = empty + 1;
+  if (e.key === 'ArrowRight') target = empty - 1;
+  if (target >= 0 && target < TOTAL) {
+    // validate not wrapping rows
+    const eRow = Math.floor(empty / GRID), eCol = empty % GRID;
+    const tRow = Math.floor(target / GRID), tCol = target % GRID;
+    if (Math.abs(eRow - tRow) + Math.abs(eCol - tCol) === 1) tryMove(target);
+  }
+});
+
+// ===== BUTTONS =====
+document.getElementById('new-game-btn').addEventListener('click', startNewGame);
+document.getElementById('reset-btn').addEventListener('click', resetGame);
+
+viewRefBtn.addEventListener('click', () => previewModal.classList.add('show'));
+modalClose.addEventListener('click', () => previewModal.classList.remove('show'));
+previewModal.addEventListener('click', (e) => { if (e.target === previewModal) previewModal.classList.remove('show'); });
+
+// Difficulty buttons
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.shuffleCount = parseInt(btn.dataset.shuffles);
+  });
+});
+
+// ===== START =====
+startNewGame();
+</script>
+</body>
+</html>

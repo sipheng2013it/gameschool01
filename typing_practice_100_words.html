@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Typing Practice - 100 Words</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 28px 16px;
+      font-family: Arial, sans-serif; background: #f3f6fb; color: #172033;
+    }
+    .container {
+      max-width: 900px; margin: auto; background: #fff; padding: 28px;
+      border-radius: 18px; box-shadow: 0 10px 30px rgba(25, 45, 80, .08);
+    }
+    h1 { margin: 0 0 8px; text-align: center; color: #1456b8; }
+    .subtitle { text-align: center; color: #64748b; margin: 0 0 24px; }
+    .stats {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      gap: 12px; margin-bottom: 22px;
+    }
+    .stat {
+      background: #eef5ff; border-radius: 12px; padding: 14px 8px;
+      text-align: center;
+    }
+    .stat strong { display: block; font-size: 25px; color: #1456b8; }
+    .stat span { font-size: 12px; color: #52627a; }
+    .section-title { font-weight: 700; margin: 18px 0 9px; }
+    #passage {
+      background: #f8fafc; border: 1px solid #dce5f1; border-radius: 12px;
+      padding: 18px; line-height: 1.9; font-size: 17px; min-height: 150px;
+    }
+    #passage span.correct { color: #16834a; }
+    #passage span.incorrect { color: #dc2626; background: #fee2e2; }
+    #passage span.current { background: #dbeafe; border-radius: 3px; }
+    textarea {
+      width: 100%; min-height: 145px; resize: vertical; padding: 15px;
+      border: 2px solid #cbd5e1; border-radius: 12px; font: 17px/1.7 Arial;
+      outline: none;
+    }
+    textarea:focus { border-color: #2563eb; }
+    .buttons { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    button {
+      border: 0; border-radius: 9px; padding: 12px 20px; cursor: pointer;
+      font-weight: 700; font-size: 15px;
+    }
+    #restart { background: #1456b8; color: white; }
+    #clear { background: #e2e8f0; color: #1e293b; }
+    .result {
+      margin-top: 18px; padding: 15px; border-radius: 12px;
+      background: #f0fdf4; color: #166534; display: none;
+    }
+    .hint { color: #64748b; font-size: 13px; margin-top: 10px; }
+    @media (max-width: 650px) {
+      .container { padding: 18px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat:last-child { grid-column: span 2; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Typing Practice</h1>
+    <p class="subtitle">Practice typing a 100-word passage and check your score.</p>
+
+    <section class="stats" aria-live="polite">
+      <div class="stat"><strong id="characters">0</strong><span>Characters typed</span></div>
+      <div class="stat"><strong id="words">0</strong><span>Words typed</span></div>
+      <div class="stat"><strong id="correctWords">0</strong><span>Correct words</span></div>
+      <div class="stat"><strong id="wordPercent">0%</strong><span>Word accuracy</span></div>
+      <div class="stat"><strong id="score">0%</strong><span>Score</span></div>
+    </section>
+
+    <div class="section-title">Type this passage:</div>
+    <div id="passage"></div>
+
+    <div class="section-title">Your typing:</div>
+    <textarea id="typing" placeholder="Start typing the passage here..." spellcheck="false"></textarea>
+    <div class="buttons">
+      <button id="restart" type="button">Restart practice</button>
+      <button id="clear" type="button">Clear typing</button>
+    </div>
+    <p class="hint">A word is correct when it matches the target word exactly. Your score is correct words ÷ 100 × 100.</p>
+    <div class="result" id="result"></div>
+  </main>
+
+  <script>
+    const targetText = `Learning to type is an important skill for students and workers. Good typing helps you finish tasks faster and communicate clearly. Begin by sitting comfortably with your back straight and both feet resting on the floor. Place your fingers gently on the home row keys. Look at the screen instead of the keyboard whenever possible. Practice every day for a few minutes. Start slowly and focus on accuracy before trying to type quickly. Mistakes are normal, so do not feel discouraged. Read each sentence carefully and press the correct keys. Over time your fingers will remember where the letters are. Regular practice builds confidence, improves speed, and makes computer work easier.`;
+    const targetWords = targetText.trim().split(/\s+/);
+    const passage = document.getElementById('passage');
+    const typing = document.getElementById('typing');
+    const result = document.getElementById('result');
+
+    function renderPassage(typedWords = []) {
+      passage.innerHTML = '';
+      targetWords.forEach((word, index) => {
+        const span = document.createElement('span');
+        span.textContent = word;
+        if (typedWords[index] !== undefined) {
+          span.className = typedWords[index] === word ? 'correct' : 'incorrect';
+        } else if (index === typedWords.length) {
+          span.className = 'current';
+        }
+        passage.appendChild(span);
+        passage.appendChild(document.createTextNode(index < targetWords.length - 1 ? ' ' : ''));
+      });
+    }
+
+    function updateStats() {
+      const value = typing.value;
+      const typedWords = value.trim() ? value.trim().split(/\s+/) : [];
+      const completedWords = typedWords.length;
+      const correct = typedWords.reduce((sum, word, index) =>
+        sum + (index < targetWords.length && word === targetWords[index] ? 1 : 0), 0);
+      const percent = Math.round((correct / targetWords.length) * 100);
+
+      document.getElementById('characters').textContent = value.length;
+      document.getElementById('words').textContent = completedWords;
+      document.getElementById('correctWords').textContent = correct;
+      document.getElementById('wordPercent').textContent =
+        completedWords ? Math.round((correct / Math.min(completedWords, targetWords.length)) * 100) + '%' : '0%';
+      document.getElementById('score').textContent = percent + '%';
+
+      renderPassage(typedWords);
+
+      if (completedWords >= targetWords.length) {
+        result.style.display = 'block';
+        result.textContent = `Practice complete! You typed ${correct} correct words out of ${targetWords.length}. Final score: ${percent}%.`;
+      } else {
+        result.style.display = 'none';
+      }
+    }
+
+    typing.addEventListener('input', updateStats);
+    document.getElementById('restart').addEventListener('click', () => {
+      typing.value = '';
+      updateStats();
+      typing.focus();
+    });
+    document.getElementById('clear').addEventListener('click', () => {
+      typing.value = '';
+      updateStats();
+      typing.focus();
+    });
+
+    renderPassage();
+  </script>
+</body>
+</html>

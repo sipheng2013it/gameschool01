@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ຄຳສັບ · Word Weave</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Lao:wght@400;600&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1b2230;
+    --night:#141a26;
+    --gold:#c9a04a;
+    --gold-light:#e6c878;
+    --lacquer:#7a2c2f;
+    --teal:#2c5f5b;
+    --cream:#f2e9d8;
+    --paper:#faf5e9;
+    --line: rgba(201,160,74,0.35);
+    --green:#2f7a52;
+    --red:#a8332f;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(122,44,47,0.35), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(44,95,91,0.35), transparent 55%),
+      linear-gradient(180deg, var(--night), #0f141e 70%);
+    color: var(--cream);
+    font-family:'Inter', sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding: 32px 16px 56px;
+    overflow-x:hidden;
+  }
+
+  .frame-top{
+    width:100%;
+    max-width:520px;
+    text-align:center;
+    margin-bottom: 22px;
+  }
+  .eyebrow{
+    font-family:'Noto Serif Lao', serif;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    font-size:12px;
+    color: var(--gold-light);
+    opacity:0.85;
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size: clamp(28px, 6vw, 40px);
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  h1 .lao{
+    font-family:'Noto Serif Lao', serif;
+    color: var(--gold-light);
+    font-weight:600;
+    display:block;
+    font-size: clamp(20px, 4.5vw, 26px);
+    margin-top:2px;
+  }
+  .sub{
+    font-size:14px;
+    color: rgba(242,233,216,0.65);
+    max-width:380px;
+    margin: 0 auto;
+    line-height:1.5;
+  }
+
+  .stage{
+    width:100%;
+    max-width:420px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+  }
+
+  .progress-row{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-size:12px;
+    color: rgba(242,233,216,0.6);
+    letter-spacing:0.04em;
+  }
+  .progress-track{
+    flex:1;
+    height:3px;
+    background: rgba(242,233,216,0.12);
+    margin: 0 14px;
+    position:relative;
+    border-radius:2px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    position:absolute; left:0; top:0; bottom:0;
+    background: linear-gradient(90deg, var(--teal), var(--gold));
+    transition: width 0.35s ease;
+  }
+
+  /* Prompt card: shows the question word, no flip */
+  .prompt-card{
+    width:100%;
+    border-radius:22px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 30px 22px;
+    text-align:center;
+    position:relative;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(201,160,74,0.4);
+  }
+  .prompt-card::before{
+    content:"";
+    position:absolute; inset:10px;
+    border: 1.5px solid var(--line);
+    border-radius:16px;
+    pointer-events:none;
+  }
+  .corner{
+    position:absolute;
+    width:18px; height:18px;
+    border: 2px solid var(--gold);
+  }
+  .corner.tl{ top:6px; left:6px; border-right:none; border-bottom:none; }
+  .corner.tr{ top:6px; right:6px; border-left:none; border-bottom:none; }
+  .corner.bl{ bottom:6px; left:6px; border-right:none; border-top:none; }
+  .corner.br{ bottom:6px; right:6px; border-left:none; border-top:none; }
+
+  .tag{
+    font-size:11px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color: var(--teal);
+    font-weight:600;
+    margin-bottom:14px;
+  }
+  .direction-tag{
+    font-family:'Noto Serif Lao', serif;
+  }
+  .word-en{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size: clamp(28px, 7.5vw, 40px);
+    line-height:1.1;
+    color: #ffffff;
+    background: var(--night);
+    padding: 10px 22px;
+    border-radius: 14px;
+    display:inline-block;
+  }
+  .word-lao-prompt{
+    font-family:'Noto Serif Lao', serif;
+    font-weight:600;
+    font-size: clamp(32px, 8.5vw, 44px);
+    color: var(--lacquer);
+    line-height:1.15;
+  }
+  .pron{
+    margin-top:10px;
+    font-size:13px;
+    color: rgba(27,34,48,0.55);
+    font-style:italic;
+  }
+  .speak-btn{
+    margin-top:16px;
+    padding: 10px 18px;
+    border-radius: 22px;
+    border: 1px solid rgba(44,95,91,0.35);
+    background: rgba(44,95,91,0.1);
+    color: var(--teal);
+    font-size:14px;
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    justify-content:center;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .speak-btn .speak-label{ font-size:13px; }
+  .speak-btn:hover{ background: rgba(44,95,91,0.18); }
+  .speak-btn:active{ transform: scale(0.95); }
+
+  /* Answer choices grid */
+  .choices{
+    width:100%;
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:12px;
+  }
+  .choice-btn{
+    background: rgba(242,233,216,0.06);
+    border: 1px solid rgba(242,233,216,0.18);
+    border-radius:16px;
+    padding: 18px 12px;
+    color: var(--cream);
+    cursor:pointer;
+    font-family:'Noto Serif Lao','Fraunces', serif;
+    font-size: 20px;
+    font-weight:600;
+    text-align:center;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    min-height:74px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    line-height:1.3;
+  }
+  .choice-btn.eng-choice{
+    font-family:'Fraunces', serif;
+    font-size:18px;
+  }
+  .choice-btn:hover:not(:disabled){ background: rgba(242,233,216,0.11); }
+  .choice-btn:active:not(:disabled){ transform: scale(0.97); }
+  .choice-btn:disabled{ cursor:default; }
+  .choice-btn.correct{
+    background: rgba(47,122,82,0.35);
+    border-color: var(--green);
+    color: #bdeecb;
+  }
+  .choice-btn.incorrect{
+    background: rgba(168,51,47,0.3);
+    border-color: var(--red);
+    color: #f5b8b5;
+  }
+  .choice-btn.reveal{
+    background: rgba(47,122,82,0.22);
+    border-color: var(--green);
+    color: #bdeecb;
+  }
+
+  .feedback-row{
+    width:100%;
+    min-height:24px;
+    text-align:center;
+    font-size:13px;
+    color: rgba(242,233,216,0.75);
+  }
+  .feedback-row.correct-text{ color:#8fe0ab; }
+  .feedback-row.incorrect-text{ color:#f0a49f; }
+
+  .next-btn{
+    width:100%;
+    background: linear-gradient(120deg, var(--gold), var(--gold-light));
+    color:#1b2230;
+    border:none;
+    padding:14px;
+    border-radius:14px;
+    font-weight:700;
+    cursor:pointer;
+    font-size:15px;
+    display:none;
+  }
+  .next-btn.show{ display:block; }
+
+  .nav-row{
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+  }
+  .icon-btn{
+    background: rgba(242,233,216,0.06);
+    border: 1px solid rgba(242,233,216,0.18);
+    color: var(--cream);
+    width:42px; height:42px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    font-size:16px;
+    flex-shrink:0;
+  }
+  .icon-btn:hover{ background: rgba(242,233,216,0.12); }
+
+  .reset-btn{
+    background: rgba(122,44,47,0.16);
+    border: 1px solid rgba(122,44,47,0.45);
+    color: #f0b9b4;
+    font-family:'Inter', sans-serif;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:0.03em;
+    padding: 10px 14px;
+    border-radius: 12px;
+    cursor:pointer;
+    white-space:nowrap;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .reset-btn:hover{ background: rgba(122,44,47,0.26); }
+  .reset-btn:active{ transform: scale(0.95); }
+
+  .score-strip{
+    font-size:12px;
+    color: rgba(242,233,216,0.7);
+    letter-spacing:0.05em;
+    display:flex;
+    gap:14px;
+    white-space:nowrap;
+  }
+  .score-strip b{ color: var(--gold-light); font-weight:600; }
+
+  .done-panel{
+    width:100%;
+    text-align:center;
+    padding: 30px 10px;
+    background: var(--paper);
+    color: var(--ink);
+    border-radius:22px;
+  }
+  .done-panel h2{
+    font-family:'Fraunces', serif;
+    font-size:24px;
+    margin-bottom:8px;
+  }
+  .done-panel p{
+    color: rgba(27,34,48,0.6);
+    font-size:14px;
+    margin-bottom:20px;
+  }
+  .restart-btn{
+    background: linear-gradient(120deg, var(--gold), var(--gold-light));
+    color:#1b2230;
+    border:none;
+    padding:12px 26px;
+    border-radius:14px;
+    font-weight:700;
+    cursor:pointer;
+    font-size:14px;
+  }
+
+  footer{
+    margin-top:34px;
+    font-size:11px;
+    color: rgba(242,233,216,0.35);
+    text-align:center;
+  }
+
+  @media (max-width:360px){
+    .choice-btn{ font-size:17px; padding:14px 8px; min-height:64px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="frame-top">
+  <div class="eyebrow">Word Weave · ทอคำ</div>
+  <h1>English ↔ Lao<span class="lao">ຄຳສັບພາສາອັງກິດ​-ລາວ</span></h1>
+  <p class="sub">Read the word, then tap the correct match. Get it right to move on — miss it, and it circles back at the end.</p>
+</div>
+
+<div class="stage">
+  <div class="progress-row" id="progressRow">
+    <span id="progressCount">1 / 30</span>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <span id="roundLabel">Round 1</span>
+  </div>
+
+  <div id="playArea" style="width:100%; display:flex; flex-direction:column; gap:18px; align-items:center;"></div>
+
+  <div class="nav-row">
+    <div class="icon-btn" id="shuffleBtn" title="Shuffle deck">⤨</div>
+    <div class="icon-btn" id="autoReadBtn" title="Toggle auto-read">🔈</div>
+    <div class="score-strip">
+      <span>Correct <b id="scoreKnown">0</b></span>
+      <span>Left <b id="scoreLeft">30</b></span>
+    </div>
+    <button class="reset-btn" id="restartBtn" title="Reset game">⟲ Reset</button>
+  </div>
+</div>
+
+<footer>Tap an answer · press 1–4 to choose, Enter for next</footer>
+
+<script>
+const DECK = [
+  {en:"water", pron:"/ˈwɔːtər/", lao:"ນ້ຳ", meaning:"A clear liquid essential for all life.", ex:"nám · short falling tone"},
+  {en:"house", pron:"/haʊs/", lao:"ບ້ານ", meaning:"A building where a person or family lives.", ex:"bâan · falling tone"},
+  {en:"friend", pron:"/frɛnd/", lao:"ເພື່ອນ", meaning:"A person you like and trust, not family.", ex:"pʉ̂an · falling tone"},
+  {en:"love", pron:"/lʌv/", lao:"ຮັກ", meaning:"A deep feeling of care or affection.", ex:"hak · low tone"},
+  {en:"food", pron:"/fuːd/", lao:"ອາຫານ", meaning:"Anything eaten to give the body energy.", ex:"aa-hǎan · rising on second syllable"},
+  {en:"book", pron:"/bʊk/", lao:"ປຶ້ມ", meaning:"Printed pages bound together to read.", ex:"pʉ̂m · falling tone"},
+  {en:"school", pron:"/skuːl/", lao:"ໂຮງຮຽນ", meaning:"A place where children go to learn.", ex:"hóong hían · both mid-rising"},
+  {en:"happy", pron:"/ˈhæpi/", lao:"ດີໃຈ", meaning:"Feeling pleased or joyful.", ex:"dii jai · literally 'good heart'"},
+  {en:"beautiful", pron:"/ˈbjuːtɪfʊl/", lao:"ງາມ", meaning:"Pleasing to look at.", ex:"ngaam · mid tone"},
+  {en:"family", pron:"/ˈfæməli/", lao:"ຄອບຄົວ", meaning:"A group of related people, like parents and children.", ex:"khɔ̂ɔp khua · falling then mid"},
+  {en:"sun", pron:"/sʌn/", lao:"ດວງອາທິດ", meaning:"The star that gives Earth light and heat.", ex:"duang aa-thit · literally 'orb of the day'"},
+  {en:"moon", pron:"/muːn/", lao:"ດວງເດືອນ", meaning:"The bright object seen in the night sky.", ex:"duang deuan · 'orb of the month'"},
+  {en:"rain", pron:"/reɪn/", lao:"ຝົນ", meaning:"Water falling from clouds.", ex:"fǒn · rising tone"},
+  {en:"mountain", pron:"/ˈmaʊntən/", lao:"ພູ", meaning:"A very high natural landform.", ex:"phuu · mid tone"},
+  {en:"river", pron:"/ˈrɪvər/", lao:"ແມ່ນ້ຳ", meaning:"A large natural stream of flowing water.", ex:"mɛ̂ɛ nam · falling then low"},
+  {en:"teacher", pron:"/ˈtiːtʃər/", lao:"ຄູ", meaning:"A person who helps others learn.", ex:"khuu · mid tone"},
+  {en:"student", pron:"/ˈstjuːdənt/", lao:"ນັກຮຽນ", meaning:"A person who is studying.", ex:"nak hían · low then mid-rising"},
+  {en:"market", pron:"/ˈmɑːrkɪt/", lao:"ຕະຫຼາດ", meaning:"A place where goods are bought and sold.", ex:"ta-lâat · falling on last syllable"},
+  {en:"money", pron:"/ˈmʌni/", lao:"ເງິນ", meaning:"Coins or notes used to pay for things.", ex:"ngeun · mid tone"},
+  {en:"time", pron:"/taɪm/", lao:"ເວລາ", meaning:"The ongoing progress of hours, days, years.", ex:"wee-laa · mid tone"},
+  {en:"morning", pron:"/ˈmɔːrnɪŋ/", lao:"ຕອນເຊົ້າ", meaning:"The early part of the day.", ex:"tɔɔn sao · falling then rising"},
+  {en:"night", pron:"/naɪt/", lao:"ກາງຄືນ", meaning:"The time between sunset and sunrise.", ex:"kaang khʉʉn · mid tone"},
+  {en:"fruit", pron:"/fruːt/", lao:"ໝາກໄມ້", meaning:"The sweet, edible part of a plant.", ex:"mâak mâi · both falling"},
+  {en:"flower", pron:"/ˈflaʊər/", lao:"ດອກໄມ້", meaning:"The colourful part of a plant that blooms.", ex:"dɔ̀ɔk mâi · low then falling"},
+  {en:"bird", pron:"/bɜːrd/", lao:"ນົກ", meaning:"A feathered animal that can usually fly.", ex:"nok · low tone"},
+  {en:"fish", pron:"/fɪʃ/", lao:"ປາ", meaning:"An animal that lives and breathes in water.", ex:"paa · mid tone"},
+  {en:"rice", pron:"/raɪs/", lao:"ເຂົ້າ", meaning:"A grain that is a staple food in Laos.", ex:"khao · rising tone"},
+  {en:"village", pron:"/ˈvɪlɪdʒ/", lao:"ໝູ່ບ້ານ", meaning:"A small community smaller than a town.", ex:"mùu bâan · low then falling"},
+  {en:"city", pron:"/ˈsɪti/", lao:"ເມືອງ", meaning:"A large, important town.", ex:"meuang · mid tone"},
+  {en:"country", pron:"/ˈkʌntri/", lao:"ປະເທດ", meaning:"A nation with its own government and land.", ex:"pa-thêet · falling on last syllable"},
+  {en:"dog", pron:"/dɔːɡ/", lao:"ໝາ", meaning:"A common household animal that barks.", ex:"mǎa · rising tone"},
+  {en:"cat", pron:"/kæt/", lao:"ແມວ", meaning:"A small furry pet known for meowing.", ex:"mɛɛo · mid tone"},
+  {en:"tree", pron:"/triː/", lao:"ຕົ້ນໄມ້", meaning:"A tall plant with a trunk, branches, and leaves.", ex:"ton mâi · falling on last syllable"},
+  {en:"sky", pron:"/skaɪ/", lao:"ທ້ອງຟ້າ", meaning:"The space above the earth where clouds and stars appear.", ex:"thoong fáa · rising on last syllable"},
+  {en:"star", pron:"/stɑːr/", lao:"ດາວ", meaning:"A bright point of light seen in the night sky.", ex:"daao · mid tone"},
+  {en:"hand", pron:"/hænd/", lao:"ມື", meaning:"The part of the body at the end of the arm.", ex:"meu · mid tone"},
+  {en:"eye", pron:"/aɪ/", lao:"ຕາ", meaning:"The part of the body used for seeing.", ex:"taa · mid tone"},
+  {en:"big", pron:"/bɪɡ/", lao:"ໃຫຍ່", meaning:"Large in size.", ex:"nyai · falling tone"},
+  {en:"small", pron:"/smɔːl/", lao:"ນ້ອຍ", meaning:"Little in size.", ex:"noi · falling tone"},
+  {en:"hot", pron:"/hɒt/", lao:"ຮ້ອນ", meaning:"Having a high temperature.", ex:"hon · falling tone"},
+  {en:"cold", pron:"/koʊld/", lao:"ໜາວ", meaning:"Having a low temperature.", ex:"nǎo · rising tone"},
+  {en:"thank you", pron:"/θæŋk juː/", lao:"ຂອບໃຈ", meaning:"A polite phrase to show gratitude.", ex:"khop jai · low then mid"},
+  {en:"hello", pron:"/həˈloʊ/", lao:"ສະບາຍດີ", meaning:"A common greeting.", ex:"sabaai dii · mid tone throughout"},
+  {en:"name", pron:"/neɪm/", lao:"ຊື່", meaning:"What a person or thing is called.", ex:"seu · falling tone"},
+  {en:"eat", pron:"/iːt/", lao:"ກິນ", meaning:"To put food in your mouth and swallow it.", ex:"kin · mid tone"}
+];
+
+let order = [];
+let idx = 0;
+let known = 0;
+let currentRoundMisses = [];
+let autoRead = true;
+let answered = false;
+let currentChoices = [];
+
+// --- Sound engine (synthesized, no audio files needed) ---
+let actx = null;
+function getCtx(){
+  if(!actx){ actx = new (window.AudioContext || window.webkitAudioContext)(); }
+  if(actx.state === 'suspended'){ actx.resume(); }
+  return actx;
+}
+function tone(freq, {duration=0.12, type='sine', delay=0, gain=0.18, glideTo=null} = {}){
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const amp = ctx.createGain();
+  osc.type = type;
+  const t0 = ctx.currentTime + delay;
+  osc.frequency.setValueAtTime(freq, t0);
+  if(glideTo){ osc.frequency.exponentialRampToValueAtTime(glideTo, t0 + duration); }
+  amp.gain.setValueAtTime(0.0001, t0);
+  amp.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+  amp.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  osc.connect(amp).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + duration + 0.02);
+}
+const sounds = {
+  select: () => { tone(520, {duration:0.07, type:'triangle', gain:0.12, glideTo:620}); },
+  known: () => {
+    tone(660, {duration:0.11, type:'sine', gain:0.2});
+    tone(880, {duration:0.16, delay:0.09, type:'sine', gain:0.2});
+  },
+  again: () => {
+    tone(330, {duration:0.14, type:'sine', gain:0.16, glideTo:220});
+  },
+  shuffle: () => {
+    tone(440, {duration:0.06, type:'square', gain:0.08});
+    tone(550, {duration:0.06, delay:0.06, type:'square', gain:0.08});
+    tone(660, {duration:0.08, delay:0.12, type:'square', gain:0.08});
+  },
+  complete: () => {
+    [523,659,784,1046].forEach((f,i)=> tone(f, {duration:0.22, delay:i*0.1, type:'sine', gain:0.18}));
+  }
+};
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function speak(text, lang){
+  if(!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = lang;
+  utter.rate = 0.9;
+  const voices = window.speechSynthesis.getVoices();
+  const match = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.toLowerCase()));
+  if(match) utter.voice = match;
+  window.speechSynthesis.speak(utter);
+}
+
+function buildChoices(correctIdx){
+  const pool = DECK.map((_,i)=>i).filter(i => i !== correctIdx);
+  const distractors = shuffle(pool).slice(0,3);
+  const all = shuffle([correctIdx, ...distractors]);
+  return all;
+}
+
+function startDeck(){
+  order = shuffle(DECK.map((_,i)=>i));
+  idx = 0; known = 0; currentRoundMisses = [];
+  renderQuestion();
+}
+
+function renderQuestion(){
+  if(idx >= order.length){
+    showDone();
+    return;
+  }
+  answered = false;
+  const wordIdx = order[idx];
+  const item = DECK[wordIdx];
+  currentChoices = buildChoices(wordIdx);
+
+  document.getElementById('progressCount').textContent = `${idx+1} / ${order.length}`;
+  document.getElementById('progressFill').style.width = `${(idx/order.length)*100}%`;
+  document.getElementById('scoreKnown').textContent = known;
+  document.getElementById('scoreLeft').textContent = order.length - idx;
+
+  const choiceButtons = currentChoices.map((choiceIdx, i) => {
+    const choiceItem = DECK[choiceIdx];
+    return `<button class="choice-btn" data-choice-idx="${choiceIdx}" data-key="${i+1}">${choiceItem.lao}</button>`;
+  }).join('');
+
+  document.getElementById('playArea').innerHTML = `
+    <div class="prompt-card" id="promptCard">
+      <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+      <div class="tag">English → ພາສາລາວ</div>
+      <div class="word-en" id="wordEn">${item.en}</div>
+      <div class="pron">${item.pron}</div>
+      <br>
+      <button class="speak-btn" id="speakEn" title="Hear it in English">🔊 <span class="speak-label">Play sound</span></button>
+    </div>
+    <div class="choices" id="choices">${choiceButtons}</div>
+    <div class="feedback-row" id="feedbackRow"></div>
+    <button class="next-btn" id="nextBtn">Next word →</button>
+  `;
+
+  document.getElementById('speakEn').addEventListener('click', ()=> speak(item.en, 'en-US'));
+  document.querySelectorAll('.choice-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=> handleChoice(parseInt(btn.dataset.choiceIdx,10), wordIdx));
+  });
+  document.getElementById('nextBtn').addEventListener('click', advance);
+
+  if(autoRead) speak(item.en, 'en-US');
+}
+
+function handleChoice(chosenIdx, correctWordIdx){
+  if(answered) return;
+  answered = true;
+  sounds.select();
+  const isCorrect = chosenIdx === correctWordIdx;
+  const feedback = document.getElementById('feedbackRow');
+  document.querySelectorAll('.choice-btn').forEach(btn=>{
+    btn.disabled = true;
+    const btnIdx = parseInt(btn.dataset.choiceIdx,10);
+    if(btnIdx === correctWordIdx){ btn.classList.add(isCorrect ? 'correct' : 'reveal'); }
+    else if(btnIdx === chosenIdx && !isCorrect){ btn.classList.add('incorrect'); }
+  });
+
+  if(isCorrect){
+    known++;
+    sounds.known();
+    feedback.textContent = 'ຖືກຕ້ອງ! Correct.';
+    feedback.className = 'feedback-row correct-text';
+  } else {
+    currentRoundMisses.push(correctWordIdx);
+    sounds.again();
+    feedback.textContent = `Not quite — the answer is ${DECK[correctWordIdx].lao}.`;
+    feedback.className = 'feedback-row incorrect-text';
+  }
+  document.getElementById('scoreKnown').textContent = known;
+  document.getElementById('nextBtn').classList.add('show');
+
+  if(autoRead) setTimeout(()=> speak(DECK[correctWordIdx].lao, 'lo-LA'), 350);
+}
+
+function advance(){
+  idx++;
+  if(idx >= order.length){ sounds.complete(); }
+  renderQuestion();
+}
+
+function showDone(){
+  const total = DECK.length;
+  document.getElementById('playArea').innerHTML = `
+    <div class="done-panel">
+      <h2>ຍິນດີດ້ວຍ! Round complete</h2>
+      <p>You got <b style="color:var(--lacquer)">${known}</b> of ${total} correct.</p>
+      <button class="restart-btn" id="againBtn">${currentRoundMisses.length ? 'Review the ' + currentRoundMisses.length + ' missed words' : 'Shuffle & play again'}</button>
+    </div>
+  `;
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('progressCount').textContent = `${total} / ${total}`;
+  document.getElementById('scoreLeft').textContent = 0;
+  document.getElementById('againBtn').addEventListener('click', ()=>{
+    if(currentRoundMisses.length){
+      order = shuffle([...new Set(currentRoundMisses)]);
+      idx = 0; known = 0; currentRoundMisses = [];
+      renderQuestion();
+    } else {
+      startDeck();
+    }
+  });
+}
+
+document.getElementById('shuffleBtn').addEventListener('click', ()=>{
+  sounds.shuffle();
+  const remaining = order.slice(idx);
+  const shuffledRemaining = shuffle(remaining);
+  order = order.slice(0, idx).concat(shuffledRemaining);
+  renderQuestion();
+});
+document.getElementById('restartBtn').addEventListener('click', ()=>{ sounds.shuffle(); startDeck(); });
+document.getElementById('autoReadBtn').addEventListener('click', ()=>{
+  autoRead = !autoRead;
+  document.getElementById('autoReadBtn').textContent = autoRead ? '🔈' : '🔇';
+  document.getElementById('autoReadBtn').title = autoRead ? 'Auto-read: on' : 'Auto-read: off';
+  if(!autoRead && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+});
+
+document.addEventListener('keydown', (e)=>{
+  if(['1','2','3','4'].includes(e.key)){
+    const btn = document.querySelector(`.choice-btn[data-key="${e.key}"]`);
+    if(btn && !btn.disabled) btn.click();
+  } else if(e.code === 'Enter'){
+    const nextBtn = document.getElementById('nextBtn');
+    if(nextBtn && nextBtn.classList.contains('show')) advance();
+  }
+});
+
+startDeck();
+</script>
+</body>
+</html>

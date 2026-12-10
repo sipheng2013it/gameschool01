@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ອ່ານຂໍ້ຄວາມພາສາລາວ</title>
+<style>
+    body {
+        font-family: "Phetsarath OT", sans-serif;
+        background-color: #f4f4f4;
+        text-align: center;
+        padding: 20px;
+    }
+    textarea {
+        width: 90%;
+        height: 120px;
+        font-size: 18px;
+        padding: 10px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+        resize: none;
+    }
+    button {
+        margin-top: 15px;
+        padding: 10px 20px;
+        font-size: 18px;
+        background-color: #4CAF50;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    button:hover {
+        background-color: #45a049;
+    }
+</style>
+</head>
+<body>
+
+<h2>🔊 ໂປຣແກຣມອ່ານພາສາລາວ ສ້າງໂດຍ ອາຈານ ສີແພງ ທອງມະນີ</h2>
+<textarea id="laoText" placeholder="ພິມຂໍ້ຄວາມພາສາລາວທີ່ນີ້..."></textarea><br>
+<div style="margin-top: 15px; text-align: left; display: inline-block; width: 90%; max-width: 600px;">
+    <label for="speedControl">ໄວອ່ານ: <span id="speedLabel">1.0</span>x</label><br>
+    <input id="speedControl" type="range" min="0.5" max="2" step="0.1" value="1" style="width:100%;">
+</div>
+<br>
+<button onclick="speakLao()">ອ່ານ</button>
+<button onclick="stopLao()" style="background-color:#f44336; margin-left:10px;">ຢຸດ</button>
+
+<script>
+const speedControl = document.getElementById('speedControl');
+const speedLabel = document.getElementById('speedLabel');
+
+speedControl.addEventListener('input', () => {
+    speedLabel.textContent = parseFloat(speedControl.value).toFixed(1);
+});
+
+function speakLao() {
+    const text = document.getElementById("laoText").value.trim();
+    if (!text) {
+        alert("ກະລຸນາພິມຂໍ້ຄວາມກ່ອນ!");
+        return;
+    }
+
+    if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'lo-LA';
+        utterance.rate = parseFloat(speedControl.value);
+        utterance.pitch = 1;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(utterance);
+    } else {
+        alert("ຂໍອະໄພ, ບຣາວເຊີຂອງທ່ານບໍ່ຮອງຮັບການອ່ານຂໍ້ຄວາມ.");
+    }
+}
+
+function stopLao() {
+    if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+    }
+}
+</script>
+
+</body>
+</html>

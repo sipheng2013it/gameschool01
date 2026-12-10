@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ຝຶກພິມດີດພາສາລາວ - 100 ຄຳ</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; padding:26px 15px; font-family:Arial,"Noto Sans Lao",sans-serif; background:#f3f6fb; color:#172033; }
+    .container { max-width:920px; margin:auto; background:white; padding:26px; border-radius:18px; box-shadow:0 10px 30px rgba(25,45,80,.08); }
+    h1 { margin:0 0 8px; text-align:center; color:#1456b8; }
+    .subtitle { text-align:center; color:#64748b; margin:0 0 24px; }
+    .stats { display:grid; grid-template-columns:repeat(5,1fr); gap:11px; margin-bottom:22px; }
+    .stat { background:#eef5ff; border-radius:12px; padding:14px 7px; text-align:center; }
+    .stat strong { display:block; font-size:25px; color:#1456b8; }
+    .stat span { font-size:12px; color:#52627a; }
+    .section-title { font-weight:bold; margin:18px 0 9px; }
+    #passage { background:#f8fafc; border:1px solid #dce5f1; border-radius:12px; padding:18px; line-height:2.1; font-size:19px; min-height:150px; }
+    #passage span.correct { color:#16834a; }
+    #passage span.incorrect { color:#dc2626; background:#fee2e2; }
+    #passage span.current { background:#dbeafe; border-radius:3px; }
+    textarea { width:100%; min-height:150px; resize:vertical; padding:15px; border:2px solid #cbd5e1; border-radius:12px; font:19px/2 Arial,"Noto Sans Lao",sans-serif; outline:none; }
+    textarea:focus { border-color:#2563eb; }
+    .buttons { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+    button { border:0; border-radius:9px; padding:12px 20px; cursor:pointer; font-weight:bold; font-size:15px; }
+    #restart { background:#1456b8; color:white; } #clear { background:#e2e8f0; color:#1e293b; }
+    .result { margin-top:18px; padding:15px; border-radius:12px; background:#f0fdf4; color:#166534; display:none; }
+    .hint { color:#64748b; font-size:13px; margin-top:10px; line-height:1.8; }
+    @media(max-width:650px) { .container{padding:18px} .stats{grid-template-columns:repeat(2,1fr)} .stat:last-child{grid-column:span 2} }
+  </style>
+</head>
+<body>
+<main class="container">
+  <h1>ໂປຣແກຣມຝຶກພິມດີດພາສາລາວ</h1>
+  <p class="subtitle">ຝຶກພິມຂໍ້ຄວາມ 100 ຄຳ ແລະກວດຄະແນນອັດຕະໂນມັດ</p>
+
+  <section class="stats" aria-live="polite">
+    <div class="stat"><strong id="characters">0</strong><span>ຈຳນວນຕົວອັກສອນ</span></div>
+    <div class="stat"><strong id="words">0</strong><span>ຈຳນວນຄຳທີ່ພິມ</span></div>
+    <div class="stat"><strong id="correctWords">0</strong><span>ຄຳທີ່ພິມຖືກ</span></div>
+    <div class="stat"><strong id="wordPercent">0%</strong><span>ເປີເຊັນຄວາມຖືກຕ້ອງ</span></div>
+    <div class="stat"><strong id="score">0%</strong><span>ຄະແນນລວມ</span></div>
+  </section>
+
+  <div class="section-title">1. ຂໍ້ຄວາມສຳລັບຝຶກພິມ:</div>
+  <div id="passage"></div>
+  <div class="section-title">2. ພິມຂໍ້ຄວາມໃສ່ບ່ອນນີ້:</div>
+  <textarea id="typing" placeholder="ເລີ່ມພິມຂໍ້ຄວາມຢູ່ບ່ອນນີ້..." spellcheck="false"></textarea>
+  <div class="buttons">
+    <button id="restart" type="button">ເລີ່ມຝຶກໃໝ່</button>
+    <button id="clear" type="button">ລຶບຂໍ້ຄວາມ</button>
+  </div>
+  <p class="hint">ໝາຍເຫດ: ຄຳສັບຈະຖືວ່າຖືກ ເມື່ອພິມກົງກັບຄຳຕົ້ນສະບັບທຸກຕົວອັກສອນ. ຄະແນນ = ຈຳນວນຄຳທີ່ຖືກ ÷ 100 × 100.</p>
+  <div class="result" id="result"></div>
+</main>
+<script>
+  // ຂໍ້ຄວາມຝຶກພິມ 100 ຄຳ (ແຍກຄຳດ້ວຍຍະຫວ່າງ)
+  const targetText = `ການ ຮຽນ ພິມດີດ ແມ່ນ ທັກສະ ທີ່ ສຳຄັນ ສຳລັບ ນັກຮຽນ ແລະ ຄົນ ເຮັດວຽກ ທຸກຄົນ ການ ພິມ ໄດ້ ວ່ອງໄວ ຊ່ວຍ ໃຫ້ ພວກເຮົາ ເຮັດ ວຽກ ໄດ້ ໄວ ຂຶ້ນ ແລະ ສື່ສານ ໄດ້ ຊັດເຈນ ກ່ອນ ຝຶກພິມ ຄວນ ນັ່ງ ໃຫ້ ສະບາຍ ວາງ ຫຼັງ ໃຫ້ ຊື່ ແລະ ວາງ ຕີນ ທັງສອງ ຂ້າງ ໃຫ້ ໝັ້ນຄົງ ວາງ ນິ້ວມື ໄວ້ ເທິງ ແປ້ນພິມ ຢ່າງ ເໝາະສົມ ພະຍາຍາມ ເບິ່ງ ໜ້າຈໍ ແທນ ການ ເບິ່ງ ແປ້ນພິມ ຄວນ ຝຶກຝົນ ທຸກມື້ ເລີ່ມຈາກ ການ ພິມ ຊ້າໆ ແລະ ເນັ້ນ ຄວາມ ຖືກຕ້ອງ ກ່ອນ ຄວາມ ໄວ ການ ພິມ ຜິດ ແມ່ນ ເລື່ອງ ປົກກະຕິ ຢ່າ ທໍ້ຖອຍ ໃຫ້ ອ່ານ ຄຳສັບ ແຕ່ລະຄຳ ຢ່າງ ລະອຽດ ແລະ ກົດ ປຸ່ມ ໃຫ້ ຖືກຕ້ອງ ເມື່ອ ຝຶກ ເປັນປະຈຳ ນິ້ວມື ຈະ ຈື່ຈຳ ຕຳແໜ່ງ`;
+  const targetWords = targetText.trim().split(/\s+/);
+  const passage = document.getElementById('passage');
+  const typing = document.getElementById('typing');
+  const result = document.getElementById('result');
+
+  function renderPassage(typedWords = []) {
+    passage.innerHTML = '';
+    targetWords.forEach((word, index) => {
+      const span = document.createElement('span');
+      span.textContent = word;
+      if (typedWords[index] !== undefined) span.className = typedWords[index] === word ? 'correct' : 'incorrect';
+      else if (index === typedWords.length) span.className = 'current';
+      passage.appendChild(span);
+      passage.appendChild(document.createTextNode(index < targetWords.length - 1 ? ' ' : ''));
+    });
+  }
+
+  function updateStats() {
+    const value = typing.value;
+    const typedWords = value.trim() ? value.trim().split(/\s+/) : [];
+    const correct = typedWords.reduce((sum, word, index) =>
+      sum + (index < targetWords.length && word === targetWords[index] ? 1 : 0), 0);
+    const score = Math.round(correct / targetWords.length * 100);
+    document.getElementById('characters').textContent = value.length;
+    document.getElementById('words').textContent = typedWords.length;
+    document.getElementById('correctWords').textContent = correct;
+    document.getElementById('wordPercent').textContent =
+      typedWords.length ? Math.round(correct / Math.min(typedWords.length, targetWords.length) * 100) + '%' : '0%';
+    document.getElementById('score').textContent = score + '%';
+    renderPassage(typedWords);
+    if (typedWords.length >= targetWords.length) {
+      result.style.display = 'block';
+      result.textContent = `ຝຶກພິມສຳເລັດ! ທ່ານພິມຖືກ ${correct} ຄຳ ຈາກ ${targetWords.length} ຄຳ. ຄະແນນສຸດທ້າຍ ${score}%.`;
+    } else result.style.display = 'none';
+  }
+  typing.addEventListener('input', updateStats);
+  function resetTyping() { typing.value = ''; updateStats(); typing.focus(); }
+  document.getElementById('restart').addEventListener('click', resetTyping);
+  document.getElementById('clear').addEventListener('click', resetTyping);
+  renderPassage();
+</script>
+</body>
+</html>
